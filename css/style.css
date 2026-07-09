@@ -1,0 +1,124 @@
+/* Pretendard — Copyright (c) 2021 Kil Hyung-jin, SIL Open Font License 1.1
+   https://github.com/orioncactus/pretendard */
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 700;
+  font-display: swap;
+  src: local('Pretendard Bold'), url('../fonts/Pretendard-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 600;
+  font-display: swap;
+  src: local('Pretendard SemiBold'), url('../fonts/Pretendard-SemiBold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 500;
+  font-display: swap;
+  src: local('Pretendard Medium'), url('../fonts/Pretendard-Medium.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pretendard';
+  font-weight: 400;
+  font-display: swap;
+  src: local('Pretendard Regular'), url('../fonts/Pretendard-Regular.woff2') format('woff2');
+}
+
+:root {
+  --accent: oklch(0.55 0.14 255);
+  --accent-strong: oklch(0.48 0.14 255);
+  --bg: #f4f4f2;
+  --ink: #1c1c1a;
+  --muted: #8a887f;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  font-family: Pretendard, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--ink);
+}
+::selection { background: transparent; }
+@keyframes shimmer { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,.16); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-strong); }
+
+/* ---- layout ---- */
+.app { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 22px; background: #fff; border-bottom: 1px solid rgba(0,0,0,.08);
+  flex: none; z-index: 5;
+}
+.header-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.header-count { font-size: 12.5px; color: var(--muted); }
+.main { position: relative; flex: 1; overflow: auto; padding: 26px; }
+
+/* ---- buttons ---- */
+.btn { font-family: inherit; cursor: pointer; }
+.btn-add {
+  font-size: 13px; font-weight: 600; padding: 8px 15px; border-radius: 8px;
+  border: 1px solid rgba(0,0,0,.14); background: #fff; color: var(--ink);
+}
+.btn-add:hover { background: var(--bg); }
+.btn-export {
+  font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 8px;
+  border: none; color: #fff;
+}
+.btn-export:not(:disabled):hover { filter: brightness(1.08); }
+.btn-choose {
+  font-size: 13px; font-weight: 600; padding: 9px 18px; border-radius: 9px;
+  border: none; background: var(--accent); color: #fff;
+}
+.btn-choose:hover { filter: brightness(1.08); }
+
+/* ---- empty state ---- */
+.empty {
+  position: absolute; inset: 22px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px;
+  border: 1.5px dashed rgba(0,0,0,.16); border-radius: 16px; background: #fbfbfa;
+}
+.empty-icon {
+  width: 52px; height: 52px; border-radius: 14px; background: #ecebe7;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; color: #9a988f;
+}
+.empty-title { font-size: 15px; font-weight: 600; }
+.empty-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+/* ---- grid & cards ---- */
+.grid { display: flex; flex-wrap: wrap; gap: 16px; align-content: flex-start; }
+.card-thumb {
+  width: 134px; height: 180px; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; background: #faf9f7; border-radius: 3px;
+}
+.card-index { font-size: 11px; color: #9a988f; font-variant-numeric: tabular-nums; }
+.thumb-skeleton {
+  width: 120px; height: 160px; border-radius: 3px;
+  background: linear-gradient(90deg, #eee 25%, #f5f5f5 50%, #eee 75%);
+  background-size: 400px 100%; animation: shimmer 1.2s infinite linear;
+}
+
+/* ---- selection toolbar ---- */
+.toolbar {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 14px;
+  background: var(--ink); color: #fff; border-radius: 12px;
+  box-shadow: 0 10px 34px rgba(0,0,0,.24); z-index: 50;
+}
+.toolbar-count { font-size: 12.5px; font-weight: 600; margin-right: 4px; white-space: nowrap; }
+.toolbar-sep { width: 1px; height: 20px; background: rgba(255,255,255,.18); margin: 0 3px; }
+.toolbar-btn {
+  font-family: inherit; font-size: 12.5px; font-weight: 500; padding: 7px 11px;
+  border-radius: 8px; border: none; background: transparent; color: #fff;
+  cursor: pointer; white-space: nowrap;
+}
+.toolbar-btn:hover { background: rgba(255,255,255,.12); }
+.toolbar-btn-danger { color: #ff8a80; }
+.toolbar-btn-danger:hover { background: rgba(255,138,128,.14); }
+.toolbar-btn-mute { color: rgba(255,255,255,.6); }
+.toolbar-btn-mute:hover { background: rgba(255,255,255,.08); }
