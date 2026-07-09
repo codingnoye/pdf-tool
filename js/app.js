@@ -215,16 +215,46 @@
       this.ghostEl.style.left = (e.clientX + 14) + 'px';
       this.ghostEl.style.top = (e.clientY + 14) + 'px';
       const cards = [...this._grid.querySelectorAll('[data-pid]')].filter(c => !this._dragIds.has(c.dataset.pid));
+      const items = cards.map(c => ({ el: c, rect: c.getBoundingClientRect() }));
+      const rows = [];
+      for (const item of items) {
+        const row = rows[rows.length - 1];
+        if (!row || Math.abs(item.rect.top - row.top) > 8) {
+          rows.push({ items: [item], top: item.rect.top, bottom: item.rect.bottom });
+        } else {
+          row.items.push(item);
+          row.top = Math.min(row.top, item.rect.top);
+          row.bottom = Math.max(row.bottom, item.rect.bottom);
+        }
+      }
+
+      if (!rows.length) {
+        this._insert = { beforeId: null };
+        this.indicatorEl.style.display = 'none';
+        return;
+      }
+
+      let rowIndex = rows.length - 1;
+      for (let i = 0; i < rows.length; i++) {
+        if (e.clientY < rows[i].bottom) { rowIndex = i; break; }
+      }
+
+      const row = rows[rowIndex];
       let before = null;
-      for (const c of cards) { const r = c.getBoundingClientRect(); if (e.clientY < r.bottom && e.clientX < r.left + r.width / 2) { before = c; break; } }
-      this._insert = { beforeId: before ? before.dataset.pid : null };
-      if (before) {
-        const r = before.getBoundingClientRect();
-        Object.assign(this.indicatorEl.style, { display: 'block', left: (r.left - 9) + 'px', top: r.top + 'px', height: r.height + 'px' });
-      } else if (cards.length) {
-        const r = cards[cards.length - 1].getBoundingClientRect();
-        Object.assign(this.indicatorEl.style, { display: 'block', left: (r.right + 6) + 'px', top: r.top + 'px', height: r.height + 'px' });
-      } else { this.indicatorEl.style.display = 'none'; }
+      let indicatorRect = row.items[row.items.length - 1].rect;
+      let indicatorLeft = indicatorRect.right + 6;
+      for (const item of row.items) {
+        if (e.clientX < item.rect.left + item.rect.width / 2) {
+          before = item.el;
+          indicatorRect = item.rect;
+          indicatorLeft = item.rect.left - 9;
+          break;
+        }
+      }
+      const nextRow = rows[rowIndex + 1];
+      const beforeId = before ? before.dataset.pid : (nextRow ? nextRow.items[0].el.dataset.pid : null);
+      this._insert = { beforeId };
+      Object.assign(this.indicatorEl.style, { display: 'block', left: indicatorLeft + 'px', top: indicatorRect.top + 'px', height: indicatorRect.height + 'px' });
     }
 
     finishDrag() {
@@ -250,12 +280,12 @@
 
     onKey(e) {
       if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); this.setSelection(new Set(this.state.pages.map(p => p.id))); return; }
       if (!this.state.selection.size) { if (e.key === 'Escape') this.setSelection(new Set()); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.deleteSel(); }
       else if (e.key === '[') this.rotate(-1);
       else if (e.key === ']') this.rotate(1);
       else if (e.key === 'Escape') this.setSelection(new Set());
-      else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); this.setSelection(new Set(this.state.pages.map(p => p.id))); }
     }
 
     async exportPdf() {
@@ -291,7 +321,8 @@
       const hasPages = pages.length > 0;
 
       const header = h('header', { className: 'header' },
-        h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '12px' } },
+        h('div', { className: 'header-brand' },
+          h('span', { className: 'header-icon', 'aria-hidden': true }),
           h('span', { className: 'header-title' }, 'PDF 편집기'),
           hasPages && h('span', { className: 'header-count' }, pages.length + '페이지')
         ),

@@ -54,6 +54,20 @@ a:hover { color: var(--accent-strong); }
   padding: 14px 22px; background: #fff; border-bottom: 1px solid rgba(0,0,0,.08);
   flex: none; z-index: 5;
 }
+.header-brand { display: flex; align-items: center; gap: 10px; }
+.header-icon {
+  position: relative; width: 28px; height: 28px; flex: none; transform: translateY(-1px);
+}
+.header-icon::before,
+.header-icon::after {
+  content: ""; position: absolute; border-radius: 4px; background: #fff;
+  border: 1.5px solid rgba(0,0,0,.16); box-shadow: 0 1px 2px rgba(0,0,0,.05);
+}
+.header-icon::before { left: 5px; top: 3px; width: 14px; height: 18px; }
+.header-icon::after {
+  left: 9px; top: 7px; width: 14px; height: 18px;
+  background: #eef3ff; border-color: var(--accent);
+}
 .header-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .header-count { font-size: 12.5px; color: var(--muted); }
 .main { position: relative; flex: 1; overflow: auto; padding: 26px; }
