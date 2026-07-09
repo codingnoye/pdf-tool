@@ -22,9 +22,10 @@ SOFTWARE.
 
 ---
 
-This project bundles third-party assets under their own licenses:
+This project bundles third-party assets under their own licenses. Full
+copyright and license texts are provided alongside the files:
 
-- Pretendard font (fonts/*.woff2) — SIL Open Font License 1.1, see fonts/LICENSE
-- pdf.js (js/vendor/pdf.min.js, pdf.worker.min.js) — Apache License 2.0
-- pdf-lib (js/vendor/pdf-lib.min.js) — MIT License
-- React / ReactDOM (js/vendor/react*.js) — MIT License
+- Pretendard font (fonts/*.woff2) — SIL Open Font License 1.1 — see fonts/LICENSE
+- pdf.js + worker (js/vendor/pdf*.js) — Apache License 2.0 — see js/vendor/LICENSES.md
+- pdf-lib (js/vendor/pdf-lib.min.js) — MIT License — see js/vendor/LICENSES.md
+- React / ReactDOM (js/vendor/react*.js) — MIT License — see js/vendor/LICENSES.md

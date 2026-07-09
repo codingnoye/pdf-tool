@@ -79,4 +79,6 @@ python3 -m http.server 5501
 
 - 애플리케이션 코드: [MIT](./LICENSE)
 - Pretendard 폰트: SIL Open Font License 1.1 — [fonts/LICENSE](./fonts/LICENSE)
-- pdf.js: Apache-2.0 · pdf-lib: MIT · React: MIT
+- 포함된 라이브러리(pdf.js Apache-2.0 · pdf-lib MIT · React MIT)의 저작권·라이선스 전문: [js/vendor/LICENSES.md](./js/vendor/LICENSES.md)
+
+모두 퍼미시브 라이선스라 공개 저장소 배포와 웹 호스팅에 제약이 없습니다. 폰트는 OFL 조건상 "폰트만 단독 판매"만 아니면 자유롭게 번들·배포할 수 있습니다.
