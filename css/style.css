@@ -70,15 +70,20 @@ a:hover { color: var(--accent-strong); }
 }
 .header-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .header-count { font-size: 12.5px; color: var(--muted); }
+.header-actions { display: flex; align-items: center; gap: 10px; }
 .main { position: relative; flex: 1; overflow: auto; padding: 26px; }
 
 /* ---- buttons ---- */
 .btn { font-family: inherit; cursor: pointer; }
+.btn-undo,
 .btn-add {
   font-size: 13px; font-weight: 600; padding: 8px 15px; border-radius: 8px;
   border: 1px solid rgba(0,0,0,.14); background: #fff; color: var(--ink);
 }
+.btn-undo { display: inline-flex; align-items: center; gap: 4px; }
+.btn-undo:not(:disabled):hover,
 .btn-add:hover { background: var(--bg); }
+.btn-undo:disabled { cursor: default; color: #aaa9a4; background: #f7f7f5; }
 .btn-export {
   font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 8px;
   border: none; color: #fff;
@@ -136,3 +141,13 @@ a:hover { color: var(--accent-strong); }
 .toolbar-btn-danger:hover { background: rgba(255,138,128,.14); }
 .toolbar-btn-mute { color: rgba(255,255,255,.6); }
 .toolbar-btn-mute:hover { background: rgba(255,255,255,.08); }
+
+@media (max-width: 560px) {
+  .header { gap: 8px; padding: 12px; }
+  .header-count { display: none; }
+  .header-actions { gap: 6px; }
+  .btn-undo { padding: 8px 10px; }
+  .btn-undo-label { display: none; }
+  .btn-add { padding: 8px 10px; }
+  .btn-export { padding: 8px 12px; }
+}

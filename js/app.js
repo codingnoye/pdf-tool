@@ -5,13 +5,15 @@
   'use strict';
 
   var ACCENT = 'oklch(0.55 0.14 255)';
+  var HISTORY_LIMIT = 50;
   var h = React.createElement;
 
   class PdfEditor extends React.Component {
     constructor(props) {
       super(props);
-      this.state = { pages: [], selection: new Set(), exporting: false };
+      this.state = { pages: [], selection: new Set(), exporting: false, undoStack: [] };
       this._sources = [];
+      this._thumbs = new Map();
       this._uid = 0;
       this._anchor = null;
 
@@ -19,6 +21,7 @@
       this._addClick = () => { if (this._fileInput) this._fileInput.click(); };
       this._onFileChange = (e) => { this.addFiles(e.target.files); e.target.value = ''; };
       this._exportClick = () => this.exportPdf();
+      this._undo = () => this.undo();
       this._rotateL = () => this.rotate(-1);
       this._rotateR = () => this.rotate(1);
       this._deleteSel = () => this.deleteSel();
@@ -90,22 +93,82 @@
       }
     }
 
+    // ---- undo history ----
+    snapshot(state) {
+      return {
+        pages: state.pages.map(p => {
+          const { thumb, ...page } = p;
+          return page;
+        }),
+        selection: [...state.selection],
+        anchor: this._anchor,
+      };
+    }
+
+    pagesChanged(before, after) {
+      if (before.length !== after.length) return true;
+      for (let i = 0; i < before.length; i++) {
+        if (before[i].id !== after[i].id || before[i].rotation !== after[i].rotation) return true;
+      }
+      return false;
+    }
+
+    commitPageChange(update) {
+      this.setState(state => {
+        const next = update(state);
+        if (!next || !next.pages || !this.pagesChanged(state.pages, next.pages)) return null;
+        return {
+          ...next,
+          undoStack: [...state.undoStack, this.snapshot(state)].slice(-HISTORY_LIMIT),
+        };
+      });
+    }
+
+    undo() {
+      this.setState(state => {
+        if (!state.undoStack.length) return null;
+        const previous = state.undoStack[state.undoStack.length - 1];
+        const pageIds = new Set(previous.pages.map(p => p.id));
+        this._anchor = previous.anchor && pageIds.has(previous.anchor) ? previous.anchor : null;
+        return {
+          pages: previous.pages.map(p => ({ ...p, thumb: this._thumbs.get(p.id) || null })),
+          selection: new Set(previous.selection.filter(id => pageIds.has(id))),
+          undoStack: state.undoStack.slice(0, -1),
+        };
+      });
+    }
+
     // ---- add files & render thumbnails ----
     async addFiles(fileList) {
       const files = [...fileList].filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
       if (!files.length) return;
       await this.ensureLibs();
+      const loaded = [];
       for (const file of files) {
         const bytes = new Uint8Array(await file.arrayBuffer());
-        const docIndex = this._sources.length;
-        this._sources.push({ name: file.name, bytes });
         let pdf;
         try { pdf = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise; }
         catch (err) { console.warn('열 수 없는 파일:', file.name, err); continue; }
+        const docIndex = this._sources.length;
+        this._sources.push({ name: file.name, bytes });
         const n = pdf.numPages;
         const newPages = [];
-        for (let i = 0; i < n; i++) newPages.push({ id: 'p' + (++this._uid), docIndex, pageIndex: i, thumb: null, rotation: 0, name: file.name });
-        this.setState(s => ({ pages: [...s.pages, ...newPages] }));
+        for (let i = 0; i < n; i++) {
+          const page = { id: 'p' + (++this._uid), docIndex, pageIndex: i, thumb: null, rotation: 0, name: file.name };
+          newPages.push(page);
+          this._thumbs.set(page.id, null);
+        }
+        loaded.push({ pdf, pages: newPages });
+      }
+      if (!loaded.length) return;
+
+      const addedPages = loaded.flatMap(item => item.pages);
+      this.commitPageChange(state => ({ pages: [...state.pages, ...addedPages] }));
+
+      for (const item of loaded) {
+        const pdf = item.pdf;
+        const newPages = item.pages;
+        const n = newPages.length;
         for (let i = 0; i < n; i++) {
           try {
             const page = await pdf.getPage(i + 1);
@@ -117,6 +180,7 @@
             await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
             const thumb = canvas.toDataURL('image/jpeg', 0.82);
             const pid = newPages[i].id;
+            this._thumbs.set(pid, thumb);
             this.setState(s => ({ pages: s.pages.map(p => p.id === pid ? { ...p, thumb } : p) }));
           } catch (err) { console.warn('썸네일 실패', err); }
         }
@@ -193,6 +257,7 @@
 
     startDrag() {
       this._dragging = true;
+      this._insert = null;
       const sel = this.state.selection;
       this._dragIds = (sel.has(this._down.id) && sel.size > 0) ? new Set(sel) : new Set([this._down.id]);
       document.body.style.cursor = 'grabbing';
@@ -258,6 +323,7 @@
     }
 
     finishDrag() {
+      if (!this._insert) return;
       const pages = this.state.pages;
       const moving = pages.filter(p => this._dragIds.has(p.id));
       const rest = pages.filter(p => !this._dragIds.has(p.id));
@@ -265,21 +331,33 @@
       let idx = beforeId ? rest.findIndex(p => p.id === beforeId) : rest.length;
       if (idx < 0) idx = rest.length;
       rest.splice(idx, 0, ...moving);
-      this.setState({ pages: rest });
+      this.commitPageChange(() => ({ pages: rest }));
     }
 
     // ---- actions ----
     rotate(dir) {
-      const sel = this.state.selection;
-      this.setState(s => ({ pages: s.pages.map(p => sel.has(p.id) ? { ...p, rotation: (p.rotation + dir * 90 + 360) % 360 } : p) }));
+      this.commitPageChange(state => {
+        if (!state.selection.size) return null;
+        return {
+          pages: state.pages.map(p => state.selection.has(p.id)
+            ? { ...p, rotation: (p.rotation + dir * 90 + 360) % 360 }
+            : p),
+        };
+      });
     }
     deleteSel() {
-      const sel = this.state.selection;
-      this.setState(s => ({ pages: s.pages.filter(p => !sel.has(p.id)), selection: new Set() }));
+      this.commitPageChange(state => {
+        if (!state.selection.size) return null;
+        return {
+          pages: state.pages.filter(p => !state.selection.has(p.id)),
+          selection: new Set(),
+        };
+      });
     }
 
     onKey(e) {
       if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); this.undo(); return; }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); this.setSelection(new Set(this.state.pages.map(p => p.id))); return; }
       if (!this.state.selection.size) { if (e.key === 'Escape') this.setSelection(new Set()); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.deleteSel(); }
@@ -319,6 +397,7 @@
       const exporting = this.state.exporting;
       const pages = this.state.pages;
       const hasPages = pages.length > 0;
+      const canUndo = this.state.undoStack.length > 0;
 
       const header = h('header', { className: 'header' },
         h('div', { className: 'header-brand' },
@@ -326,7 +405,17 @@
           h('span', { className: 'header-title' }, 'PDF 편집기'),
           hasPages && h('span', { className: 'header-count' }, pages.length + '페이지')
         ),
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+        h('div', { className: 'header-actions' },
+          h('button', {
+            className: 'btn btn-undo',
+            disabled: !canUndo,
+            onClick: this._undo,
+            title: '실행취소 (Cmd/Ctrl+Z)',
+            'aria-label': '마지막 편집 실행취소',
+          },
+            h('span', { 'aria-hidden': true }, '↶'),
+            h('span', { className: 'btn-undo-label' }, '실행취소')
+          ),
           h('button', { className: 'btn btn-add', onClick: this._addClick }, 'PDF 추가'),
           h('button', {
             className: 'btn btn-export',
